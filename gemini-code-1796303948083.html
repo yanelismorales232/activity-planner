@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlanIt — Holiday & Class Activity Planner</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --text: #14261c;
+      --muted: #5c7065;
+      --primary: #166534;      /* Pine green */
+      --primary-hover: #14532d;
+      --accent: #b91c1c;       /* Cranberry red */
+      --gold: #d97706;
+      --border: #dce5df;
+      --success: #15803d;
+      --danger: #dc2626;
+      --warning-bg: #fef2f2;
+      --badge-bg: #dcfce7;
+      --radius: 14px;
+      --shadow: 0 4px 14px -2px rgb(20 38 28 / 0.08);
+    }
+
+    body.dark {
+      --bg: #0c1712;
+      --surface: #15241d;
+      --text: #f0fdf4;
+      --muted: #94a89d;
+      --primary: #22c55e;
+      --primary-hover: #4ade80;
+      --accent: #ef4444;
+      --border: #263d31;
+      --warning-bg: rgba(220, 38, 38, 0.16);
+      --badge-bg: rgba(34, 197, 94, 0.18);
+      --shadow: 0 4px 14px -2px rgb(0 0 0 / 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(185, 28, 28, 0.06) 0%, transparent 32%),
+        radial-gradient(circle at 88% 80%, rgba(22, 101, 52, 0.08) 0%, transparent 35%);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 1.5rem 1rem 3rem;
+      transition: background-color 0.2s, color 0.2s;
+      overflow-x: hidden;
+    }
+
+    /* Subtle Falling Snow */
+    .snow-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -20px;
+      color: #cbd5e1;
+      opacity: 0.55;
+      user-select: none;
+      animation: fall linear infinite;
+    }
+
+    body.dark .snowflake {
+      color: #e2e8f0;
+      opacity: 0.35;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+      }
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .holiday-tag {
+      font-size: 0.72rem;
+      background: var(--accent);
+      color: #fff;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.58rem 0.95rem;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #fff;
+    }
+
+    body.dark .btn-primary {
+      color: #052e16;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      opacity: 0.85;
+    }
+
+    .btn-share {
+      background-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-share:hover {
+      filter: brightness(0.92);
+    }
+
+    /* Running Late / Schedule Pacer Bar */
+    .pacer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.3rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .pacer-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .pacer-controls label {
+      margin: 0;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .pacer-controls input[type="time"] {
+      width: auto;
+      padding: 0.4rem 0.6rem;
+      font-weight: 600;
+    }
+
+    .pacer-status {
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      background: var(--badge-bg);
+      color: var(--primary);
+    }
+
+    .pacer-status.behind {
+      background: var(--warning-bg);
+      color: var(--danger);
+      border: 1px solid rgba(220, 38, 38, 0.3);
+    }
+
+    /* Shared Link Banner */
+    .shared-banner {
+      display: none;
+      background: var(--badge-bg);
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 0.85rem 1.1rem;
+      border-radius: var(--radius);
+      margin-bottom: 1.5rem;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+
+    /* Stats Bar */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.6rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      padding: 1.1rem 1.25rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin-top: 0.2rem;
+    }
+
+    /* Main Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      padding: 1.4rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-group {
+      margin-bottom: 0.85rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.83rem;
+      font-weight: 600;
+      margin-bottom: 0.3rem;
+      color: var(--text);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.58rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.18);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    /* Search & Filters */
+    .controls-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .search-box {
+      background: var(--surface);
+    }
+
+    .filters {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      padding: 0.36rem 0.82rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .filter-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    body.dark .filter-chip.active {
+      color: #052e16;
+    }
+
+    /* Activity List */
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .activity-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      box-shadow: var(--shadow);
+      transition: transform 0.15s ease, opacity 0.2s;
+    }
+
+    .activity-item.is-behind {
+      border-color: var(--danger);
+      background: var(--warning-bg);
+    }
+
+    .activity-item.completed {
+      opacity: 0.58;
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .activity-item.completed .activity-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .activity-left {
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+    }
+
+    .checkbox {
+      width: 20px;
+      height: 20px;
+      margin-top: 3px;
+      accent-color: var(--success);
+      cursor: pointer;
+    }
+
+    .activity-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .status-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .status-pill.late {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .status-pill.ontrack {
+      background: var(--badge-bg);
+      color: var(--primary);
+    }
+
+    .activity-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.4rem;
+    }
+
+    .badge {
+      padding: 0.15rem 0.55rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.75rem;
+      background: var(--badge-bg);
+      color: var(--primary);
+    }
+
+    .activity-notes {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 0.45rem;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 0.35rem;
+    }
+
+    .icon-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0.3rem 0.5rem;
+      border-radius: 6px;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .delete-btn:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: #14532d;
+      color: #fff;
+      padding: 0.75rem 1.2rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.25s ease;
+      z-index: 10;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="snow-container" id="snowContainer"></div>
+
+  <div class="container">
+    <header>
+      <div>
+        <h1>🎄 PlanIt <span class="holiday-tag">Holiday Edition</span></h1>
+        <p class="subtitle">Plan class activities, check if you're running behind, and share with friends.</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary" id="inspireBtn" type="button">✨ Idea</button>
+        <button class="btn btn-secondary" id="snowToggleBtn" type="button">❄️ Snow: On</button>
+        <button class="btn btn-secondary" id="themeBtn" type="button">🌙 Dark</button>
+        <button class="btn btn-share" id="shareBtn" type="button">🔗 Copy Classroom Link</button>
+      </div>
+    </header>
+
+    <!-- Running Late / Delay Simulator -->
+    <div class="pacer-card">
+      <div class="pacer-controls">
+        <label for="actualTimeInput">⏱️ Your Current / Actual Start Time:</label>
+        <input type="time" id="actualTimeInput" />
+        <button class="btn btn-secondary" id="nowBtn" type="button" style="padding: 0.4rem 0.75rem;">Use Now</button>
+      </div>
+      <div class="pacer-status" id="pacerStatus">
+        ✅ On schedule! No overdue activities.
+      </div>
+    </div>
+
+    <!-- Shared Link Banner -->
+    <div class="shared-banner" id="sharedBanner">
+      <span>🎁 <strong>Viewing a shared schedule!</strong> You can check items off or test start times.</span>
+      <button class="btn btn-primary" id="saveSharedBtn" type="button">Save to My Browser</button>
+    </div>
+
+    <!-- Summary Metrics -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Planned Activities</div>
+        <div class="stat-value" id="totalCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Behind Schedule</div>
+        <div class="stat-value" id="behindCount" style="color: var(--danger);">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Completed</div>
+        <div class="stat-value" id="completedCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Estimated Cost</div>
+        <div class="stat-value" id="totalBudget">$0</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- Add Activity Form -->
+      <aside class="card">
+        <h2>Add New Activity</h2>
+        <form id="activityForm">
+          <div class="form-group">
+            <label for="title">Activity Name</label>
+            <input type="text" id="title" placeholder="e.g., Holiday Gift Exchange" required />
+          </div>
+
+          <div class="form-group">
+            <label for="category">Category</label>
+            <select id="category">
+              <option value="Holiday & Seasonal">🎄 Holiday & Seasonal</option>
+              <option value="School & Clubs">📚 School & Clubs</option>
+              <option value="Outdoors">🌲 Outdoors</option>
+              <option value="Food & Dining">🍕 Food & Dining</option>
+              <option value="Entertainment">🎬 Entertainment</option>
+              <option value="Sports & Fitness">🏀 Sports & Fitness</option>
+            </select>
+          </div>
+
+          <div class="row-2">
+            <div class="form-group">
+              <label for="date">Date</label>
+              <input type="date" id="date" required />
+            </div>
+            <div class="form-group">
+              <label for="time">Planned Start</label>
+              <input type="time" id="time" value="15:30" required />
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="form-group">
+              <label for="duration">Duration (mins)</label>
+              <input type="number" id="duration" min="5" step="5" value="45" />
+            </div>
+            <div class="form-group">
+              <label for="cost">Est. Cost ($)</label>
+              <input type="number" id="cost" min="0" step="1" placeholder="0" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="location">Location</label>
+            <input type="text" id="location" placeholder="Room 204 / Skating Rink" />
+          </div>
+
+          <div class="form-group">
+            <label for="notes">Notes / What to Bring</label>
+            <textarea id="notes" rows="2" placeholder="Hot cocoa, secret santa gift, snacks..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+            + Add to Itinerary
+          </button>
+        </form>
+      </aside>
+
+      <!-- Itinerary View -->
+      <section>
+        <div class="controls-bar">
+          <input type="text" id="searchInput" class="search-box" placeholder="🔍 Search activities by name, location, or notes..." />
+          <div class="filters" id="filterBar">
+            <button class="filter-chip active" data-filter="All">All</button>
+            <button class="filter-chip" data-filter="Holiday & Seasonal">Holiday</button>
+            <button class="filter-chip" data-filter="School & Clubs">School & Clubs</button>
+            <button class="filter-chip" data-filter="Outdoors">Outdoors</button>
+            <button class="filter-chip" data-filter="Food & Dining">Food & Dining</button>
+            <button class="filter-chip" data-filter="Entertainment">Entertainment</button>
+            <button class="filter-chip" data-filter="Sports & Fitness">Sports & Fitness</button>
+          </div>
+        </div>
+
+        <div class="activity-list" id="activityList"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Link copied to clipboard!</div>
+
+  <script>
+    const sampleIdeas = [
+      { title: "Secret Santa Gift Exchange", category: "Holiday & Seasonal", location: "Classroom / Homeroom", duration: 40, cost: 15, notes: "Bring wrapped gift under $15!" },
+      { title: "Hot Cocoa & Holiday Movie", category: "Holiday & Seasonal", location: "Student Lounge", duration: 90, cost: 5, notes: "Bring a mug and cozy blanket." },
+      { title: "Ice Skating Trip", category: "Sports & Fitness", location: "Downtown Winter Rink", duration: 120, cost: 18, notes: "Wear warm socks; skate rentals included." },
+      { title: "Group Study Session for Finals", category: "School & Clubs", location: "Library Study Room", duration: 60, cost: 0, notes: "Review chapters 4–7 together." },
+      { title: "Holiday Lights Walk", category: "Outdoors", location: "Town Green", duration: 50, cost: 0, notes: "Meet by the big tree at sunset." }
+    ];
+
+    let activities = [];
+    let currentFilter = "All";
+    let searchQuery = "";
+    let isViewingShared = false;
+    let snowEnabled = true;
+
+    const todayStr = new Date().toISOString().split("T")[0];
+
+    function getCurrentTimeStr() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function timeToMinutes(timeStr) {
+      if (!timeStr) return 0;
+      const [h, m] = timeStr.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(totalMins) {
+      const wrapped = ((totalMins % 1440) + 1440) % 1440;
+      const h = Math.floor(wrapped / 60);
+      const m = wrapped % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function formatDelay(mins) {
+      if (mins < 60) return `${mins} min`;
+      const hrs = Math.floor(mins / 60);
+      const rem = mins % 60;
+      return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+    }
+
+    // Generate subtle falling snow
+    function createSnow() {
+      const container = document.getElementById("snowContainer");
+      container.innerHTML = "";
+      if (!snowEnabled) return;
+      const flakes = ["❄", "❅", "•"];
+      for (let i = 0; i < 26; i++) {
+        const span = document.createElement("span");
+        span.className = "snowflake";
+        span.textContent = flakes[i % flakes.length];
+        span.style.left = Math.random() * 100 + "vw";
+        span.style.fontSize = (Math.random() * 10 + 10) + "px";
+        span.style.animationDuration = (Math.random() * 10 + 10) + "s";
+        span.style.animationDelay = "-" + (Math.random() * 15) + "s";
+        container.appendChild(span);
+      }
+    }
+
+    function initData() {
+      const hash = window.location.hash;
+      if (hash.startsWith("#plan=")) {
+        try {
+          const encoded = hash.replace("#plan=", "");
+          const decoded = JSON.parse(decodeURIComponent(atob(encoded)));
+          if (Array.isArray(decoded)) {
+            activities = decoded;
+            isViewingShared = true;
+            document.getElementById("sharedBanner").style.display = "flex";
+            return;
+          }
+        } catch (e) {
+          console.error("Invalid shared link data");
+        }
+      }
+
+      activities = JSON.parse(localStorage.getItem("planit_holiday_v1")) || [
+        {
+          id: Date.now(),
+          title: "Class Holiday Hangout & Snacks",
+          category: "Holiday & Seasonal",
+          date: todayStr,
+          time: "15:00",
+          duration: 45,
+          location: "Room 204",
+          cost: 0,
+          notes: "Bring cookies or drinks to share!",
+          completed: false
+        }
+      ];
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 3000);
+    }
+
+    function saveActivities() {
+      if (!isViewingShared) {
+        localStorage.setItem("planit_holiday_v1", JSON.stringify(activities));
+      }
+      render();
+    }
+
+    function render() {
+      const listEl = document.getElementById("activityList");
+      const actualTimeVal = document.getElementById("actualTimeInput").value || getCurrentTimeStr();
+      const actualMins = timeToMinutes(actualTimeVal);
+
+      // Sort chronologically
+      const sorted = [...activities].sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+
+      // Calculate behind-schedule metrics for today's uncompleted tasks
+      let behindItems = [];
+      let maxBehindMins = 0;
+
+      sorted.forEach(act => {
+        if (!act.completed && act.date === todayStr && act.time) {
+          const plannedMins = timeToMinutes(act.time);
+          if (actualMins > plannedMins) {
+            const diff = actualMins - plannedMins;
+            behindItems.push({ ...act, diff });
+            if (diff > maxBehindMins) maxBehindMins = diff;
+          }
+        }
+      });
+
+      // Update Pacer Banner
+      const pacerStatus = document.getElementById("pacerStatus");
+      if (behindItems.length > 0) {
+        pacerStatus.className = "pacer-status behind";
+        pacerStatus.innerHTML = `⚠️ <strong>Running ${formatDelay(maxBehindMins)} behind!</strong> (${behindItems.length} task${behindItems.length > 1 ? "s" : ""} past start time)`;
+      } else {
+        pacerStatus.className = "pacer-status";
+        pacerStatus.innerHTML = `✅ <strong>On schedule!</strong> Starting at ${actualTimeVal} keeps you on track.`;
+      }
+
+      // Update summary stats
+      document.getElementById("totalCount").textContent = activities.length;
+      document.getElementById("behindCount").textContent = behindItems.length;
+      document.getElementById("completedCount").textContent = activities.filter(a => a.completed).length;
+      const totalCost = activities.reduce((sum, a) => sum + (Number(a.cost) || 0), 0);
+      document.getElementById("totalBudget").textContent = `$${totalCost}`;
+
+      // Filter for display
+      const filtered = sorted
+        .filter(a => currentFilter === "All" || a.category === currentFilter)
+        .filter(a => {
+          const q = searchQuery.toLowerCase();
+          return (
+            a.title.toLowerCase().includes(q) ||
+            (a.location && a.location.toLowerCase().includes(q)) ||
+            (a.notes && a.notes.toLowerCase().includes(q))
+          );
+        });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <p><strong>No matching activities found.</strong></p>
+            <p style="font-size: 0.9rem; margin-top: 0.35rem;">Add an activity on the left or click "✨ Idea" for holiday inspiration.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(act => {
+        const plannedMins = timeToMinutes(act.time);
+        const isToday = act.date === todayStr;
+        const lateMins = (!act.completed && isToday && actualMins > plannedMins) ? (actualMins - plannedMins) : 0;
+        const duration = Number(act.duration) || 45;
+        const projectedStart = lateMins > 0 ? minutesToTime(actualMins) : act.time;
+        const projectedEnd = minutesToTime(timeToMinutes(projectedStart) + duration);
+
+        let statusBadge = "";
+        if (!act.completed && isToday) {
+          if (lateMins > 0) {
+            statusBadge = `<span class="status-pill late">⏰ ${formatDelay(lateMins)} behind (New end: ~${projectedEnd})</span>`;
+          } else {
+            const minsUntil = plannedMins - actualMins;
+            statusBadge = `<span class="status-pill ontrack">${minsUntil === 0 ? "Starting now" : `Starts in ${formatDelay(minsUntil)}`}</span>`;
+          }
+        }
+
+        return `
+          <div class="activity-item ${act.completed ? "completed" : ""} ${lateMins > 0 ? "is-behind" : ""}">
+            <div class="activity-left">
+              <input type="checkbox" class="checkbox" ${act.completed ? "checked" : ""} onchange="toggleComplete(${act.id})" />
+              <div>
+                <div class="activity-title">
+                  <span>${escapeHTML(act.title)}</span>
+                  ${statusBadge}
+                </div>
+                <div class="activity-meta">
+                  <span class="badge">${escapeHTML(act.category)}</span>
+                  <span>📅 ${act.date} at ${act.time} (${duration}m)</span>
+                  ${act.location ? `<span>📍 ${escapeHTML(act.location)}</span>` : ""}
+                  ${act.cost > 0 ? `<span>💵 $${act.cost}</span>` : ""}
+                </div>
+                ${act.notes ? `<div class="activity-notes">${escapeHTML(act.notes)}</div>` : ""}
+              </div>
+            </div>
+            <div class="item-actions">
+              <button class="icon-btn" title="Download Calendar Event (.ics)" onclick="downloadICS(${act.id})">📅</button>
+              <button class="icon-btn delete-btn" title="Remove" onclick="deleteActivity(${act.id})">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    window.downloadICS = function(id) {
+      const act = activities.find(a => a.id === id);
+      if (!act) return;
+      const cleanDate = act.date.replace(/-/g, "");
+      const cleanTime = (act.time || "12:00").replace(":", "") + "00";
+      const icsContent = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "BEGIN:VEVENT",
+        `SUMMARY:${act.title}`,
+        `DTSTART:${cleanDate}T${cleanTime}`,
+        `LOCATION:${act.location || ""}`,
+        `DESCRIPTION:${act.notes || ""}`,
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\n");
+
+      const blob = new Blob([icsContent], { type: "text/calendar" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${act.title.replace(/\s+/g, "_")}.ics`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    window.toggleComplete = function(id) {
+      activities = activities.map(a => a.id === id ? { ...a, completed: !a.completed } : a);
+      saveActivities();
+    };
+
+    window.deleteActivity = function(id) {
+      activities = activities.filter(a => a.id !== id);
+      saveActivities();
+    };
+
+    document.getElementById("activityForm").addEventListener("submit", e => {
+      e.preventDefault();
+      activities.push({
+        id: Date.now(),
+        title: document.getElementById("title").value.trim(),
+        category: document.getElementById("category").value,
+        date: document.getElementById("date").value,
+        time: document.getElementById("time").value,
+        duration: Number(document.getElementById("duration").value) || 45,
+        location: document.getElementById("location").value.trim(),
+        cost: Number(document.getElementById("cost").value) || 0,
+        notes: document.getElementById("notes").value.trim(),
+        completed: false
+      });
+      e.target.reset();
+      document.getElementById("date").value = todayStr;
+      document.getElementById("time").value = "15:30";
+      document.getElementById("duration").value = "45";
+      saveActivities();
+    });
+
+    document.getElementById("filterBar").addEventListener("click", e => {
+      if (!e.target.classList.contains("filter-chip")) return;
+      document.querySelectorAll(".filter-chip").forEach(btn => btn.classList.remove("active"));
+      e.target.classList.add("active");
+      currentFilter = e.target.dataset.filter;
+      render();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", e => {
+      searchQuery = e.target.value;
+      render();
+    });
+
+    // Actual Start Time / Late Tracker Listeners
+    document.getElementById("actualTimeInput").addEventListener("input", render);
+    document.getElementById("nowBtn").addEventListener("click", () => {
+      document.getElementById("actualTimeInput").value = getCurrentTimeStr();
+      render();
+    });
+
+    document.getElementById("inspireBtn").addEventListener("click", () => {
+      const pick = sampleIdeas[Math.floor(Math.random() * sampleIdeas.length)];
+      document.getElementById("title").value = pick.title;
+      document.getElementById("category").value = pick.category;
+      document.getElementById("location").value = pick.location;
+      document.getElementById("duration").value = pick.duration;
+      document.getElementById("cost").value = pick.cost;
+      document.getElementById("notes").value = pick.notes;
+    });
+
+    document.getElementById("snowToggleBtn").addEventListener("click", () => {
+      snowEnabled = !snowEnabled;
+      document.getElementById("snowToggleBtn").textContent = snowEnabled ? "❄️ Snow: On" : "❄️ Snow: Off";
+      createSnow();
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      const isDark = document.body.classList.contains("dark");
+      document.getElementById("themeBtn").textContent = isDark ? "☀️ Light" : "🌙 Dark";
+    });
+
+    document.getElementById("shareBtn").addEventListener("click", () => {
+      const encoded = btoa(encodeURIComponent(JSON.stringify(activities)));
+      const shareUrl = `${window.location.origin}${window.location.pathname}#plan=${encoded}`;
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        showToast("🎄 Link copied! Paste it into Google Classroom.");
+      });
+    });
+
+    document.getElementById("saveSharedBtn").addEventListener("click", () => {
+      isViewingShared = false;
+      window.history.replaceState(null, "", window.location.pathname);
+      document.getElementById("sharedBanner").style.display = "none";
+      saveActivities();
+      showToast("Saved to your browser!");
+    });
+
+    document.getElementById("date").value = todayStr;
+    document.getElementById("actualTimeInput").value = getCurrentTimeStr();
+    createSnow();
+    initData();
+    render();
+  </script>
+</body>
+</html>
